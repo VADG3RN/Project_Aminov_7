@@ -1,12 +1,9 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from .views import GameSessionViewSet, LeaderboardViewSet, DailyChallengeViewSet
+from .views import GameSessionViewSet, LeaderboardViewSet
 
 router = DefaultRouter()
-router.register(r'sessions', GameSessionViewSet, basename='gamesession')
-router.register(r'leaderboard', LeaderboardViewSet, basename='leaderboard')
-router.register(r'daily', DailyChallengeViewSet, basename='dailychallenge')
+router.register('sessions', GameSessionViewSet)
+router.register('leaderboard', LeaderboardViewSet)
 
-urlpatterns = [
-    path('', include(router.urls)),
-]
+urlpatterns = router.urls
