@@ -9,4 +9,4 @@ class UserProfile(TimeStampedModel):
     date_of_birth = models.DateField(null=True, blank=True)
 
     def __str__(self):
-        return f"Профиль {self.user.username}"
+        return f"{self.user.username}'s profile"
