@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Плиточки</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        #auth-buttons {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            display: flex;
+            gap: 10px;
+            background: rgba(255,255,255,0.9);
+            padding: 8px 15px;
+            border-radius: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        #auth-buttons button {
+            padding: 8px 16px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+        #username-display {
+            font-weight: bold;
+            color: #2c3e50;
+            align-self: center;
+            margin-left: 10px;
+        }
+        #easter-egg {
+            position: fixed;
+            top: clamp(5px, 2vw, 10px);
+            right: clamp(5px, 1vw, 10px);
+            font-size: clamp(20px, 5vw, 28px);
+            cursor: pointer;
+            z-index: 101;
+            transition: transform 0.3s;
+        }
+        #easter-egg:hover {
+            transform: rotate(360deg);
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            width: 350px;
+            text-align: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+        .modal input, .modal select {
+            width: 90%;
+            margin: 10px 0;
+            padding: 10px;
+            font-size: 16px;
+            border-radius: 6px;
+            border: 1px solid #bdc3c7;
+        }
+        .modal button {
+            margin: 10px 5px;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .modal ul {
+            list-style: none;
+            padding: 0;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .modal li {
+            padding: 10px;
+            background: #f0f0f0;
+            margin: 5px 0;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .error-msg {
+            color: red;
+            min-height: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div id="auth-buttons">
+        <button id="login-btn">Войти</button>
+        <button id="register-btn">Регистрация</button>
+        <button id="leaderboard-btn" style="display:none;">Лидеры</button>
+        <button id="friends-btn" style="display:none;">Друзья</button>
+        <button id="logout-btn" style="display:none;">Выйти</button>
+        <span id="username-display" style="display:none;"></span>
+    </div>
+
+    <h1>Плиточки</h1>
+    <div id="easter-egg" title="Пасхалка разработчика!" onclick="playEasterEgg()">🥚</div>
+    <div id="tutorial-button" title="Показать подсказку" onclick="showHint()">❓</div>
+    <div id="hint">
+        <b style="display: block; text-align: center;">Управление</b>
+        Кликайте на плитки или используйте стрелки.
+    </div>
+    <div id="game-container">
+        <div id="main-menu">
+            <button onclick="playButtonSound(); continueGameMain()" id="continue-main" style="display: none;">Продолжить</button>
+            <button onclick="playButtonSound(); showNewGameMenu()">Новая игра</button>
+        </div>
+        <div id="new-game-menu">
+            <div class="menu-item">Имя игрока:<br><input type="text" id="player-name" maxlength="20" placeholder="Введите имя"></div>
+            <div class="menu-item">Сложность:<br><select id="difficulty">
+                <option value="3">Легкий (3x3)</option>
+                <option value="4">Средний (4x4)</option>
+                <option value="5">Сложный (5x5)</option>
+            </select></div>
+            <div class="menu-item button-item"><button onclick="playButtonSound(); startNewGame()">Начать игру</button></div>
+        </div>
+        <div id="player-info"></div>
+        <div id="game-board"></div>
+        <div id="game-menu">
+            <button onclick="playButtonSound(); resetGame()">Сброс</button>
+            <button onclick="playButtonSound(); exitToMenu()">Выход</button>
+        </div>
+        <div id="info">
+            <p>Ходы: <span id="moves">0</span></p>
+            <p>Время: <span id="timer">00:00</span></p>
+        </div>
+        <div id="tutorial" class="hidden">
+            <div id="tutorial-content">
+                <h2>Добро пожаловать в Плиточки!</h2>
+                <p>Кликайте на плитки или используйте стрелки на клавиатуре, чтобы собрать картинку.</p>
+                <p>Цель: расположить плитки в правильном порядке.</p>
+                <button onclick="playButtonSound(); closeTutorial()">Продолжить</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="login-modal" class="modal">
+        <div class="modal-content">
+            <h2>Вход</h2>
+            <input type="text" id="login-username" placeholder="Имя пользователя">
+            <input type="password" id="login-password" placeholder="Пароль">
+            <button onclick="login()">Войти</button>
+            <button onclick="closeModal('login-modal')">Отмена</button>
+            <p class="error-msg" id="login-error"></p>
+        </div>
+    </div>
+
+    <div id="register-modal" class="modal">
+        <div class="modal-content">
+            <h2>Регистрация</h2>
+            <input type="text" id="reg-username" placeholder="Имя пользователя">
+            <input type="password" id="reg-password" placeholder="Пароль">
+            <input type="email" id="reg-email" placeholder="Email (необязательно)">
+            <button onclick="register()">Зарегистрироваться</button>
+            <button onclick="closeModal('register-modal')">Отмена</button>
+            <p class="error-msg" id="reg-error"></p>
+        </div>
+    </div>
+
+    <div id="leaderboard-modal" class="modal">
+        <div class="modal-content">
+            <h2>Таблица лидеров</h2>
+            <select id="lb-difficulty">
+                <option value="">Все сложности</option>
+                <option value="3">3x3</option>
+                <option value="4">4x4</option>
+                <option value="5">5x5</option>
+            </select>
+            <label style="margin-left:15px;"><input type="checkbox" id="lb-friends"> Только друзья</label>
+            <button onclick="loadLeaderboard()" style="margin-left:15px;">Обновить</button>
+            <ul id="leaderboard-list"></ul>
+            <button onclick="closeModal('leaderboard-modal')">Закрыть</button>
+        </div>
+    </div>
+
+    <div id="friends-modal" class="modal">
+        <div class="modal-content">
+            <h2>Друзья</h2>
+            <input type="text" id="friend-username" placeholder="Имя пользователя">
+            <button onclick="addFriend()">Добавить</button>
+            <h3>Отправить вызов</h3>
+            <input type="text" id="challenge-username" placeholder="Имя друга">
+            <select id="challenge-difficulty">
+                <option value="3">3x3</option>
+                <option value="4">4x4</option>
+                <option value="5">5x5</option>
+            </select>
+            <input type="number" id="challenge-score" placeholder="Целевые очки">
+            <button onclick="sendChallenge()">Отправить вызов</button>
+            <ul id="friends-list"></ul>
+            <button onclick="closeModal('friends-modal')">Закрыть</button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.3/howler.min.js"></script>
+    <script>
+        const board = document.getElementById('game-board');
+        const movesDisplay = document.getElementById('moves');
+        const timerDisplay = document.getElementById('timer');
+        const playerNameInput = document.getElementById('player-name');
+        const difficultySelect = document.getElementById('difficulty');
+        const tutorial = document.getElementById('tutorial');
+        const mainMenu = document.getElementById('main-menu');
+        const newGameMenu = document.getElementById('new-game-menu');
+        const gameMenu = document.getElementById('game-menu');
+        const continueMainButton = document.getElementById('continue-main');
+        const hint = document.getElementById('hint');
+        const tutorialButton = document.getElementById('tutorial-button');
+        const playerInfo = document.getElementById('player-info');
+        const gameContainer = document.getElementById('game-container');
+        let tiles = [];
+        let size = 3;
+        let moves = 0;
+        let timer = 0;
+        let timerInterval = null;
+        let emptyIndex = size * size - 1;
+        let isGameActive = false;
+        let currentImageUrl = '';
+        let hintTimeout = null;
+
+        const moveSound = new Howl({src: ['https://www.soundjay.com/buttons/sounds/button-11.mp3'], volume: 1.0});
+        const winSound = new Howl({src: ['https://www.soundjay.com/misc/sounds/dream-harp-08.mp3'], volume: 1.0});
+        const easterSound = new Howl({src: ['https://www.soundjay.com/misc/sounds/magic-chime-01.mp3'], volume: 1.0});
+        const buttonSound = new Howl({src: ['https://www.soundjay.com/buttons/button-1.mp3'], volume: 0.8});
+        const hintSound = new Howl({src: ['https://www.soundjay.com/buttons/sounds/button-09a.mp3'], volume: 0.9});
+        const backgroundMusic = new Howl({src: ['https://www.soundjay.com/free-music/sounds/heart-of-the-sea-01.mp3'], loop: true, volume: 0.5, preload: true});
+
+        [moveSound, winSound, easterSound, buttonSound, hintSound, backgroundMusic].forEach(s => s.load());
+
+        function playSound(sound) {
+            try { sound.play(); } catch (err) { console.error(err); }
+        }
+        function playButtonSound() { playSound(buttonSound); }
+
+        let token = localStorage.getItem('token') || null;
+        let currentSessionId = null;
+
+        function updateAuthUI() {
+            const loggedIn = !!token;
+            document.getElementById('login-btn').style.display = loggedIn ? 'none' : 'inline-block';
+            document.getElementById('register-btn').style.display = loggedIn ? 'none' : 'inline-block';
+            document.getElementById('logout-btn').style.display = loggedIn ? 'inline-block' : 'none';
+            document.getElementById('leaderboard-btn').style.display = loggedIn ? 'inline-block' : 'none';
+            document.getElementById('friends-btn').style.display = loggedIn ? 'inline-block' : 'none';
+            document.getElementById('username-display').style.display = loggedIn ? 'inline-block' : 'none';
+
+            if (loggedIn) {
+                fetch('/api/profile/', {headers: {Authorization: `Bearer ${token}`}})
+                    .then(r => r.ok ? r.json() : null)
+                    .then(data => {
+                        if (data) {
+                            document.getElementById('username-display').textContent = data.username;
+                            playerNameInput.value = data.username;
+                        }
+                    });
+            }
+            checkContinueButton();
+        }
+
+        async function login() {
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+            const resp = await fetch('/api/token/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({username, password})
+            });
+            if (resp.ok) {
+                const data = await resp.json();
+                token = data.access;
+                localStorage.setItem('token', token);
+                localStorage.removeItem('puzzleProgress');
+                currentSessionId = null;
+                closeModal('login-modal');
+                updateAuthUI();
+                exitToMenu();
+            } else {
+                document.getElementById('login-error').textContent = 'Неверные данные';
+            }
+        }
+
+        async function register() {
+            const username = document.getElementById('reg-username').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const email = document.getElementById('reg-email').value.trim();
+            const resp = await fetch('/api/register/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({username, password, email})
+            });
+            if (resp.ok) {
+                closeModal('register-modal');
+                alert('Регистрация успешна! Теперь войдите.');
+            } else {
+                const err = await resp.json();
+                document.getElementById('reg-error').textContent = Object.values(err).flat().join(' ');
+            }
+        }
+
+        function logout() {
+            token = null;
+            localStorage.removeItem('token');
+            currentSessionId = null;
+            updateAuthUI();
+            localStorage.removeItem('puzzleProgress');
+            alert('Вы вышли из аккаунта');
+            exitToMenu();
+        }
+
+        function showModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+            document.querySelectorAll('.error-msg').forEach(el => el.textContent = '');
+        }
+
+        document.getElementById('login-btn').onclick = () => showModal('login-modal');
+        document.getElementById('register-btn').onclick = () => showModal('register-modal');
+        document.getElementById('leaderboard-btn').onclick = () => { showModal('leaderboard-modal'); loadLeaderboard(); };
+        document.getElementById('friends-btn').onclick = () => { showModal('friends-modal'); loadFriends(); };
+        document.getElementById('logout-btn').onclick = logout;
+
+        async function saveProgress(isCompleted = false) {
+            const cleanUrl = currentImageUrl.split('?')[0];
+            const data = {
+                difficulty: size,
+                game_state: {
+                    tiles: tiles.map(t => ({index: t.index})),
+                    emptyIndex,
+                    moves,
+                    timer,
+                    imageUrl: cleanUrl
+                },
+                score: isCompleted ? Math.max(0, 10000 - moves * 10 - timer) : 0,
+                is_completed: isCompleted
+            };
+
+            if (token) {
+                let url = '/api/sessions/';
+                let method = 'POST';
+                if (currentSessionId) {
+                    url += `${currentSessionId}/`;
+                    method = 'PATCH';
+                }
+                const resp = await fetch(url, {
+                    method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(data)
+                });
+                if (resp.ok) {
+                    const json = await resp.json();
+                    currentSessionId = json.id;
+                }
+            } else {
+                if (isCompleted) {
+                    localStorage.removeItem('puzzleProgress');
+                } else {
+                    localStorage.setItem('puzzleProgress', JSON.stringify({
+                        playerName: playerNameInput.value,
+                        difficulty: size,
+                        moves, timer,
+                        tiles: tiles.map(t => ({index: t.index})),
+                        emptyIndex, imageUrl: cleanUrl
+                    }));
+                }
+            }
+            checkContinueButton();
+        }
+
+        async function loadServerProgress() {
+            if (!token) return false;
+            const resp = await fetch('/api/sessions/?ordering=-updated_at', {
+                headers: {Authorization: `Bearer ${token}`}
+            });
+            if (!resp.ok) return false;
+            const sessions = await resp.json();
+            if (sessions.length === 0) return false;
+
+            const s = sessions[0];
+            currentSessionId = s.id;
+            size = s.difficulty;
+            difficultySelect.value = size;
+            const state = s.game_state;
+            tiles = state.tiles.map((t, i) => ({index: t.index, element: null}));
+            emptyIndex = state.emptyIndex;
+            moves = state.moves || 0;
+            timer = state.timer || 0;
+            currentImageUrl = state.imageUrl || '';
+            movesDisplay.textContent = moves;
+            updateTimerDisplay();
+            return true;
+        }
+
+        async function checkContinueButton() {
+            let hasSave = false;
+            if (token) {
+                hasSave = await loadServerProgress();
+            } else {
+                hasSave = localStorage.getItem('puzzleProgress') !== null;
+            }
+            continueMainButton.style.display = hasSave ? 'block' : 'none';
+        }
+
+        async function continueGameMain() {
+            let loaded = false;
+            if (token) {
+                loaded = await loadServerProgress();
+            } else {
+                const progress = JSON.parse(localStorage.getItem('puzzleProgress') || '{}');
+                if (progress.difficulty) {
+                    playerNameInput.value = progress.playerName || '';
+                    size = progress.difficulty || 3;
+                    difficultySelect.value = size;
+                    moves = progress.moves || 0;
+                    timer = progress.timer || 0;
+                    tiles = progress.tiles ? progress.tiles.map(t => ({ index: t.index, element: null })) : [];
+                    emptyIndex = progress.emptyIndex !== undefined ? progress.emptyIndex : size * size - 1;
+                    currentImageUrl = progress.imageUrl || '';
+                    movesDisplay.textContent = moves;
+                    updateTimerDisplay();
+                    loaded = true;
+                }
+            }
+            if (!loaded) return;
+
+            mainMenu.style.display = 'none';
+            gameMenu.style.display = 'flex';
+            const tileSize = Math.min(100, Math.floor((window.innerWidth * 0.8) / size));
+            board.style.gridTemplateColumns = `repeat(${size}, ${tileSize}px)`;
+            board.style.width = `${size * tileSize}px`;
+            board.style.height = `${size * tileSize}px`;
+            gameContainer.style.width = `${Math.max(300, size * tileSize + 40)}px`;
+            board.style.display = 'grid';
+            await createBoard();
+            updateBoardState();
+
+            // Перестройка для force визуала после загрузки
+            board.innerHTML = '';
+            await createBoard();
+            updateBoardState();
+
+            playerInfo.textContent = `Игрок: ${playerNameInput.value || (token ? document.getElementById('username-display').textContent : 'Гость')}, Сложность: ${size}x${size}`;
+            playerInfo.style.display = 'block';
+            document.getElementById('info').style.display = 'block';
+            document.getElementById('easter-egg').style.display = 'block';
+            tutorialButton.style.display = 'block';
+            isGameActive = true;
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timer++;
+                updateTimerDisplay();
+                saveProgress();
+            }, 1000);
+            if (!backgroundMusic.playing()) playSound(backgroundMusic);
+            logBoardState();
+        }
+
+        function validatePlayerName(name) {
+            const regex = /^[a-zA-Zа-яА-Я0-9]{1,20}$/;
+            return regex.test(name);
+        }
+
+        async function fetchImage() {
+            let attempts = 0;
+            const maxAttempts = 5;
+            while (attempts < maxAttempts) {
+                try {
+                    const response = await fetch('https://api.thecatapi.com/v1/images/search');
+                    const data = await response.json();
+                    const url = data[0].url;
+                    if (!url.toLowerCase().endsWith('.gif')) {
+                        return url;
+                    }
+                    attempts++;
+                } catch (error) {
+                    attempts++;
+                }
+            }
+            return 'https://via.placeholder.com/500';
+        }
+
+        async function startGame() {
+            const playerName = playerNameInput.value.trim() || (token ? document.getElementById('username-display').textContent : 'Гость');
+            if (token && !validatePlayerName(playerName)) {
+                alert('Имя содержит недопустимые символы.');
+                return;
+            }
+            newGameMenu.style.display = 'none';
+            gameMenu.style.display = 'flex';
+            size = parseInt(difficultySelect.value);
+            currentSessionId = null;
+            moves = 0;
+            timer = 0;
+            movesDisplay.textContent = moves;
+            updateTimerDisplay();
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timer++;
+                updateTimerDisplay();
+                saveProgress();
+            }, 1000);
+            tiles = Array.from({ length: size * size }, (_, i) => ({ index: i, element: null }));
+            const tileSize = Math.min(100, Math.floor((window.innerWidth * 0.8) / size));
+            board.style.gridTemplateColumns = `repeat(${size}, ${tileSize}px)`;
+            board.style.width = `${size * tileSize}px`;
+            board.style.height = `${size * tileSize}px`;
+            gameContainer.style.width = `${Math.max(300, size * tileSize + 40)}px`;
+            board.style.display = 'grid';
+            currentImageUrl = await fetchImage();
+            await createBoard();
+            updateBoardState();
+
+            playerInfo.textContent = `Игрок: ${playerName}, Сложность: ${size}x${size}`;
+            playerInfo.style.display = 'block';
+            document.getElementById('info').style.display = 'block';
+            document.getElementById('easter-egg').style.display = 'block';
+            tutorialButton.style.display = 'block';
+            if (!backgroundMusic.playing()) playSound(backgroundMusic);
+            isGameActive = false;
+            setTimeout(async () => {
+                shuffleTiles();
+                board.innerHTML = '';
+                await createBoard();
+                updateBoardState();
+                isGameActive = true;
+                saveProgress();
+            }, 3000);
+        }
+
+        function startNewGame() {
+            startGame();
+        }
+
+        function closeTutorial() {
+            tutorial.classList.add('hidden');
+            localStorage.setItem('tutorialSeen', 'true');
+            newGameMenu.style.display = 'flex';
+        }
+
+        function showTutorial() {
+            if (!localStorage.getItem('tutorialSeen')) {
+                tutorial.classList.remove('hidden');
+                tutorial.style.display = 'flex';
+            }
+        }
+
+        function showNewGameMenu() {
+            mainMenu.style.display = 'none';
+            newGameMenu.style.display = 'flex';
+            playerNameInput.value = token ? document.getElementById('username-display').textContent : '';
+            difficultySelect.value = '3';
+            tutorialButton.style.display = 'none';
+            showTutorial();
+        }
+
+        function showHint() {
+            if (hint && gameMenu.style.display === 'flex') {
+                if (hintTimeout) clearTimeout(hintTimeout);
+                playSound(hintSound);
+                hint.style.display = 'block';
+                hintTimeout = setTimeout(() => hint.style.display = 'none', 5000);
+            }
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timer / 60).toString().padStart(2, '0');
+            const seconds = (timer % 60).toString().padStart(2, '0');
+            timerDisplay.textContent = `${minutes}:${seconds}`;
+        }
+
+        function logBoardState() {
+            let boardState = 'Текущее состояние поля:\n';
+            for (let i = 0; i < size; i++) {
+                let row = '';
+                for (let j = 0; j < size; j++) {
+                    const pos = i * size + j;
+                    const tile = tiles[pos];
+                    row += (tile.index === size * size - 1 ? '[ ]' : (tile.index + 1).toString().padStart(3)) + ' ';
+                }
+                boardState += row + '\n';
+            }
+            console.log(boardState);
+        }
+
+        async function createBoard() {
+            board.innerHTML = '';
+            const tileSize = Math.min(100, Math.floor((window.innerWidth * 0.8) / size));
+            tiles.forEach((tile, i) => {
+                const tileEl = document.createElement('div');
+                tileEl.classList.add('tile');
+                tileEl.dataset.pos = i.toString();
+                tileEl.style.width = `${tileSize}px`;
+                tileEl.style.height = `${tileSize}px`;
+                tileEl.style.backgroundImage = `url(${currentImageUrl})`;
+                tileEl.style.backgroundSize = `${size * tileSize}px ${size * tileSize}px`;
+                tileEl.addEventListener('click', () => {
+                    if (!isGameActive) return;
+                    moveTile(parseInt(tileEl.dataset.pos));
+                });
+                board.appendChild(tileEl);
+                tiles[i].element = tileEl;
+            });
+            document.removeEventListener('keydown', handleKeyPress);
+            document.addEventListener('keydown', handleKeyPress);
+            updateBoardState();
+        }
+
+        function shuffleTiles() {
+            for (let k = 0; k < 3; k++) {
+                for (let i = tiles.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [tiles[i].index, tiles[j].index] = [tiles[j].index, tiles[i].index];
+                }
+            }
+            emptyIndex = tiles.findIndex(t => t.index === size * size - 1);
+            if (size === 3 && !isSolvable()) {
+                let idx1 = 0, idx2 = 1;
+                while (tiles[idx1].index === size * size - 1) idx1++;
+                while (tiles[idx2].index === size * size - 1 || idx2 === idx1) idx2++;
+                [tiles[idx1].index, tiles[idx2].index] = [tiles[idx2].index, tiles[idx1].index];
+            }
+            emptyIndex = tiles.findIndex(t => t.index === size * size - 1);
+            if (isSolved()) shuffleTiles();
+        }
+
+        function isSolvable() {
+            let inversions = 0;
+            const tileOrder = tiles.map(t => t.index === size * size - 1 ? 0 : t.index + 1);
+            for (let i = 0; i < tileOrder.length - 1; i++) {
+                for (let j = i + 1; j < tileOrder.length; j++) {
+                    if (tileOrder[i] && tileOrder[j] && tileOrder[i] > tileOrder[j]) inversions++;
+                }
+            }
+            const emptyRowFromBottom = size - Math.floor(emptyIndex / size);
+            return (inversions + emptyRowFromBottom) % 2 === 0;
+        }
+
+        function updateBoardState() {
+            const tileSize = Math.min(100, Math.floor((window.innerWidth * 0.8) / size));
+            tiles.forEach((tile, pos) => {
+                if (tile.element) {
+                    tile.element.dataset.pos = pos.toString();
+                    tile.element.style.width = `${tileSize}px`;
+                    tile.element.style.height = `${tileSize}px`;
+                    if (tile.index === size * size - 1) {
+                        tile.element.classList.add('empty');
+                        tile.element.style.backgroundImage = '';
+                    } else {
+                        tile.element.classList.remove('empty');
+                        tile.element.style.backgroundImage = `url(${currentImageUrl})`;
+                        tile.element.style.backgroundSize = `${size * tileSize}px ${size * tileSize}px`;
+                        tile.element.style.backgroundPosition = `${-(tile.index % size) * tileSize}px ${-Math.floor(tile.index / size) * tileSize}px`;
+                    }
+                }
+            });
+        }
+
+        async function moveTile(pos) {
+            if (!isGameActive || tiles[pos].index === size * size - 1) return;
+            const emptyRow = Math.floor(emptyIndex / size);
+            const emptyCol = emptyIndex % size;
+            const tileRow = Math.floor(pos / size);
+            const tileCol = pos % size;
+            if ((Math.abs(emptyRow - tileRow) === 1 && emptyCol === tileCol) ||
+                (Math.abs(emptyCol - tileCol) === 1 && emptyRow === tileRow)) {
+                [tiles[emptyIndex].index, tiles[pos].index] = [tiles[pos].index, tiles[emptyIndex].index];
+                emptyIndex = pos;
+                moves++;
+                movesDisplay.textContent = moves;
+                playSound(moveSound);
+                logBoardState();
+                saveProgress();
+
+                // Перестройка доски после движения для force визуала
+                board.innerHTML = '';
+                await createBoard();
+                updateBoardState();
+
+                if (isSolved()) {
+                    isGameActive = false;
+                    clearInterval(timerInterval);
+                    playSound(winSound);
+                    saveProgress(true);
+                    setTimeout(() => {
+                        alert(`Поздравляем${token ? ', ' + document.getElementById('username-display').textContent : ''}! Вы собрали головоломку! Ходы: ${moves}, Время: ${timer} сек, Очки: ${Math.max(0, 10000 - moves * 10 - timer)}`);
+                        exitToMenu();
+                    }, 500);
+                }
+            }
+        }
+
+        function isSolved() {
+            return tiles.every((tile, i) => tile.index === i);
+        }
+
+        function handleKeyPress(e) {
+            if (!isGameActive) return;
+            let newEmptyIndex = emptyIndex;
+            if (e.key === 'ArrowUp' && emptyIndex >= size) newEmptyIndex -= size;
+            if (e.key === 'ArrowDown' && emptyIndex < size * (size - 1)) newEmptyIndex += size;
+            if (e.key === 'ArrowLeft' && emptyIndex % size > 0) newEmptyIndex -= 1;
+            if (e.key === 'ArrowRight' && emptyIndex % size < size - 1) newEmptyIndex += 1;
+            if (newEmptyIndex !== emptyIndex) moveTile(newEmptyIndex);
+        }
+
+        function playEasterEgg() {
+            playSound(easterSound);
+            alert('Пасхалка разработчика: пазл собран!');
+            solvePuzzle();
+        }
+
+        async function solvePuzzle() {
+            for (let i = 0; i < tiles.length; i++) tiles[i].index = i;
+            emptyIndex = size * size - 1;
+            board.innerHTML = '';
+            await createBoard();
+            updateBoardState();
+            logBoardState();
+            saveProgress(true);
+            isGameActive = false;
+            clearInterval(timerInterval);
+            playSound(winSound);
+            setTimeout(() => {
+                alert(`Поздравляем${token ? ', ' + document.getElementById('username-display').textContent : ''}! Вы собрали пазл! Ходы: ${moves}, Время: ${timer} сек, Очки: ${Math.max(0, 10000 - moves * 10 - timer)}`);
+                exitToMenu();
+            }, 500);
+        }
+
+        async function resetGame() {
+            moves = 0;
+            timer = 0;
+            movesDisplay.textContent = moves;
+            updateTimerDisplay();
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timer++;
+                updateTimerDisplay();
+                saveProgress();
+            }, 1000);
+            shuffleTiles();
+            board.innerHTML = '';
+            await createBoard();
+            updateBoardState();
+            isGameActive = true;
+            saveProgress();
+            logBoardState();
+        }
+
+        function exitToMenu() {
+            if (timerInterval) clearInterval(timerInterval);
+            if (hintTimeout) clearTimeout(hintTimeout);
+            hint.style.display = 'none';
+            isGameActive = false;
+            board.innerHTML = '';
+            board.style.display = 'none';
+            document.getElementById('info').style.display = 'none';
+            document.getElementById('easter-egg').style.display = 'none';
+            tutorialButton.style.display = 'none';
+            playerInfo.style.display = 'none';
+            mainMenu.style.display = 'flex';
+            newGameMenu.style.display = 'none';
+            gameMenu.style.display = 'none';
+            gameContainer.style.width = 'clamp(300px, 80vw, 500px)';
+            checkContinueButton();
+            backgroundMusic.stop();
+        }
+
+        async function loadLeaderboard() {
+            const diff = document.getElementById('lb-difficulty').value;
+            const friendsOnly = document.getElementById('lb-friends').checked;
+            let url = '/api/leaderboard/';
+            const params = new URLSearchParams();
+            if (diff) params.append('difficulty', diff);
+            if (friendsOnly) params.append('friends', 'true');
+            if (params.toString()) url += '?' + params.toString();
+            const resp = await fetch(url, token ? {headers: {Authorization: `Bearer ${token}`}} : {});
+            const data = await resp.json();
+            const list = document.getElementById('leaderboard-list');
+            list.innerHTML = '';
+            data.forEach((entry, i) => {
+                const li = document.createElement('li');
+                li.textContent = `${i + 1}. ${entry.user__username} — ${entry.best_score} очков`;
+                list.appendChild(li);
+            });
+        }
+
+        async function loadFriends() {
+            const resp = await fetch('/api/friends/', {headers: {Authorization: `Bearer ${token}`}});
+            const friends = await resp.json();
+            const list = document.getElementById('friends-list');
+            list.innerHTML = '';
+            friends.forEach(f => {
+                const li = document.createElement('li');
+                li.textContent = f.username;
+                const del = document.createElement('button');
+                del.textContent = 'Удалить';
+                del.onclick = () => deleteFriend(f.id);
+                li.appendChild(del);
+                list.appendChild(li);
+            });
+        }
+
+        async function addFriend() {
+            const username = document.getElementById('friend-username').value.trim();
+            if (!username) return;
+            await fetch('/api/friends/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({username})
+            });
+            document.getElementById('friend-username').value = '';
+            loadFriends();
+        }
+
+        async function deleteFriend(id) {
+            await fetch(`/api/friends/${id}/`, {
+                method: 'DELETE',
+                headers: {Authorization: `Bearer ${token}`}
+            });
+            loadFriends();
+        }
+
+        async function sendChallenge() {
+            const username = document.getElementById('challenge-username').value.trim();
+            const difficulty = document.getElementById('challenge-difficulty').value;
+            const score = document.getElementById('challenge-score').value;
+            if (!username || !score) return alert('Заполните все поля вызова');
+            await fetch('/api/challenges/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({to_username: username, difficulty, target_score: parseInt(score)})
+            });
+            alert('Вызов отправлен!');
+        }
+
+        updateAuthUI();
+        checkContinueButton();
+    </script>
+</body>
+</html>
