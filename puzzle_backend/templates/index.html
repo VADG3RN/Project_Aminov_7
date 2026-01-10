@@ -94,6 +94,13 @@
             color: red;
             min-height: 20px;
         }
+        /* Фикс стиля чекбокса в лидерборде */
+        #lb-friends {
+            accent-color: #007bff; /* Синий цвет, как кнопки */
+        }
+        #lb-friends-label {
+            color: #333;
+        }
     </style>
 </head>
 <body>
@@ -173,16 +180,27 @@
     <div id="leaderboard-modal" class="modal">
         <div class="modal-content">
             <h2>Таблица лидеров</h2>
-            <select id="lb-difficulty">
-                <option value="">Все сложности</option>
-                <option value="3">3x3</option>
-                <option value="4">4x4</option>
-                <option value="5">5x5</option>
-            </select>
-            <label style="margin-left:15px;"><input type="checkbox" id="lb-friends"> Только друзья</label>
-            <button onclick="loadLeaderboard()" style="margin-left:15px;">Обновить</button>
-            <ul id="leaderboard-list"></ul>
-            <button onclick="closeModal('leaderboard-modal')">Закрыть</button>
+            
+            <div style="margin-bottom: 15px;">
+                <select id="lb-difficulty" style="width: 100%; padding: 8px; font-size: 16px; border-radius: 6px; border: 1px solid #bdc3c7;">
+                    <option value="">Все сложности</option>
+                    <option value="3">3x3</option>
+                    <option value="4">4x4</option>
+                    <option value="5">5x5</option>
+                </select>
+            </div>
+            
+            <div style="margin-bottom: 15px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                <label style="display: flex; align-items: center; gap: 8px; margin: 0; cursor: pointer; font-size: 16px;">
+                    <input type="checkbox" id="lb-friends" style="width: 18px; height: 18px; accent-color: #007bff;">
+                    Только друзья
+                </label>
+                <button onclick="loadLeaderboard()" style="padding: 8px 20px; font-size: 16px;">Обновить</button>
+            </div>
+            
+            <ul id="leaderboard-list" style="min-height: 100px;"></ul>
+            
+            <button onclick="closeModal('leaderboard-modal')" style="margin-top: 20px; padding: 10px 30px;">Закрыть</button>
         </div>
     </div>
 
@@ -200,7 +218,13 @@
             </select>
             <input type="number" id="challenge-score" placeholder="Целевые очки">
             <button onclick="sendChallenge()">Отправить вызов</button>
+
+            <h3>Мои друзья</h3>
             <ul id="friends-list"></ul>
+
+            <h3>Входящие вызовы</h3>
+            <ul id="challenges-list"></ul>
+
             <button onclick="closeModal('friends-modal')">Закрыть</button>
         </div>
     </div>
@@ -329,7 +353,11 @@
         document.getElementById('login-btn').onclick = () => showModal('login-modal');
         document.getElementById('register-btn').onclick = () => showModal('register-modal');
         document.getElementById('leaderboard-btn').onclick = () => { showModal('leaderboard-modal'); loadLeaderboard(); };
-        document.getElementById('friends-btn').onclick = () => { showModal('friends-modal'); loadFriends(); };
+        document.getElementById('friends-btn').onclick = () => { 
+            showModal('friends-modal'); 
+            loadFriends(); 
+            loadChallenges(); 
+        };
         document.getElementById('logout-btn').onclick = logout;
 
         async function saveProgress(isCompleted = false) {
@@ -792,11 +820,15 @@
             const data = await resp.json();
             const list = document.getElementById('leaderboard-list');
             list.innerHTML = '';
-            data.forEach((entry, i) => {
-                const li = document.createElement('li');
-                li.textContent = `${i + 1}. ${entry.user__username} — ${entry.best_score} очков`;
-                list.appendChild(li);
-            });
+            if (data.length === 0) {
+                list.innerHTML = '<li>Нет записей в таблице лидеров</li>';
+            } else {
+                data.forEach((entry, i) => {
+                    const li = document.createElement('li');
+                    li.textContent = `${i + 1}. ${entry.user__username} — ${entry.best_score} очков`;
+                    list.appendChild(li);
+                });
+            }
         }
 
         async function loadFriends() {
@@ -804,21 +836,44 @@
             const friends = await resp.json();
             const list = document.getElementById('friends-list');
             list.innerHTML = '';
-            friends.forEach(f => {
-                const li = document.createElement('li');
-                li.textContent = f.username;
-                const del = document.createElement('button');
-                del.textContent = 'Удалить';
-                del.onclick = () => deleteFriend(f.id);
-                li.appendChild(del);
-                list.appendChild(li);
-            });
+            if (friends.length === 0) {
+                list.innerHTML = '<li>У вас пока нет друзей</li>';
+            } else {
+                friends.forEach(f => {
+                    const li = document.createElement('li');
+                    li.textContent = f.username;
+                    const del = document.createElement('button');
+                    del.textContent = 'Удалить';
+                    del.onclick = () => deleteFriend(f.id);
+                    li.appendChild(del);
+                    list.appendChild(li);
+                });
+            }
+        }
+
+        async function loadChallenges() {
+            const resp = await fetch('/api/challenges/', {headers: {Authorization: `Bearer ${token}`}});
+            const challenges = await resp.json();
+            const list = document.getElementById('challenges-list');
+            list.innerHTML = '';
+            if (challenges.length === 0) {
+                list.innerHTML = '<li>Нет входящих вызовов</li>';
+            } else {
+                challenges.forEach(c => {
+                    const li = document.createElement('li');
+                    li.textContent = `От ${c.from_username}: ${c.difficulty}x${c.difficulty}, цель ${c.target_score} очков`;
+                    list.appendChild(li);
+                });
+            }
         }
 
         async function addFriend() {
             const username = document.getElementById('friend-username').value.trim();
-            if (!username) return;
-            await fetch('/api/friends/', {
+            if (!username) {
+                alert('Укажите имя пользователя!');
+                return;
+            }
+            const resp = await fetch('/api/friends/', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -826,8 +881,17 @@
                 },
                 body: JSON.stringify({username})
             });
-            document.getElementById('friend-username').value = '';
-            loadFriends();
+            if (resp.ok) {
+                document.getElementById('friend-username').value = '';
+                loadFriends();
+                alert('Друг добавлен!');
+            } else {
+                const err = await resp.json();
+                let msg = 'Ошибка добавления друга';
+                if (err.username) msg = err.username.join(' ');
+                else if (err.non_field_errors) msg = err.non_field_errors.join(' ');
+                alert(msg);
+            }
         }
 
         async function deleteFriend(id) {
@@ -842,8 +906,11 @@
             const username = document.getElementById('challenge-username').value.trim();
             const difficulty = document.getElementById('challenge-difficulty').value;
             const score = document.getElementById('challenge-score').value;
-            if (!username || !score) return alert('Заполните все поля вызова');
-            await fetch('/api/challenges/', {
+            if (!username || !score) {
+                alert('Заполните все поля вызова!');
+                return;
+            }
+            const resp = await fetch('/api/challenges/', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -851,7 +918,16 @@
                 },
                 body: JSON.stringify({to_username: username, difficulty, target_score: parseInt(score)})
             });
-            alert('Вызов отправлен!');
+            if (resp.ok) {
+                alert('Вызов отправлен!');
+                document.getElementById('challenge-username').value = '';
+                document.getElementById('challenge-score').value = '';
+            } else {
+                const err = await resp.json();
+                let msg = 'Ошибка отправки вызова';
+                if (err.to_username) msg = err.to_username.join(' ');
+                alert(msg);
+            }
         }
 
         updateAuthUI();
