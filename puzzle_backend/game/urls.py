@@ -14,8 +14,8 @@ router.register(r'challenges', ChallengeViewSet)
 urlpatterns = [
     path('register/', RegisterView.as_view(), name='register'),
     path('profile/', ProfileView.as_view(), name='profile'),  # Свой профиль
-    path('profile/<str:username>/', PublicProfileView.as_view(), name='public-profile'),  # Публичный для гостей
-    path('achievements/', UserAchievementListView.as_view(), name='achievements'),  # Достижения пользователя
+    path('profile/<str:username>/', PublicProfileView.as_view(), name='public-profile'), 
+    path('achievements/', UserAchievementListView.as_view(), name='achievements'),
     path('leaderboard/', LeaderboardView.as_view(), name='leaderboard'),
     path('friends/', FriendListCreateView.as_view(), name='friends-list'),
     path('friends/<int:pk>/', FriendDeleteView.as_view(), name='friend-delete'),

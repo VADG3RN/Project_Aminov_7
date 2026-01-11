@@ -1,85 +1,98 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
-from import_export import resources, fields
+from import_export import resources
 from import_export.admin import ImportExportModelAdmin, ExportActionMixin
-from import_export.widgets import ForeignKeyWidget
+from import_export.formats.base_formats import XLSX, CSV
 from .models import (
     UserProfile, Achievement, UserAchievement, GameSession,
     Friendship, Leaderboard, Challenge
 )
 
-# Inline для профиля в User admin
 class UserProfileInline(admin.StackedInline):
     model = UserProfile
     can_delete = False
     verbose_name_plural = "Профиль"
 
-# Inline для достижений в User admin (ручное назначение)
 class UserAchievementInline(admin.TabularInline):
     model = UserAchievement
     extra = 1
     verbose_name = "Достижение"
     verbose_name_plural = "Достижения"
 
-# Inline для сессий в User admin
 class GameSessionInline(admin.TabularInline):
     model = GameSession
     extra = 0
     fields = ('difficulty', 'score', 'is_completed', 'updated_at')
     readonly_fields = ('updated_at',)
 
-# Кастомный User admin с инлайнами
 class UserAdmin(BaseUserAdmin, ExportActionMixin):
     inlines = (UserProfileInline, UserAchievementInline, GameSessionInline)
     list_display = ('username', 'email', 'is_staff', 'date_joined')
-    actions = ['export_admin_action']  # Экспорт выбранных пользователей
+    actions = ['export_admin_action']
 
 admin.site.unregister(User)
 admin.site.register(User, UserAdmin)
 
-# Ресурс для экспорта сессий (расширенный, с выбором полей в UI)
 class GameSessionResource(resources.ModelResource):
-    player = fields.Field(
-        attribute='user__username',
-        column_name='Игрок'
-    )
-    difficulty = fields.Field(column_name='Сложность')
-    score = fields.Field(column_name='Очки')
-    is_completed = fields.Field(column_name='Завершена')
-    time_played = fields.Field(column_name='Время игры (сек)')
-    created_at = fields.Field(column_name='Создано')
-    updated_at = fields.Field(column_name='Обновлено')
+    user__username = resources.Field(attribute='user__username', column_name='Игрок')
+    difficulty = resources.Field(attribute='difficulty', column_name='Сложность')
+    score = resources.Field(attribute='score', column_name='Очки')
+    is_completed = resources.Field(attribute='is_completed', column_name='Завершена')
+    time_played = resources.Field(attribute='time_played', column_name='Время игры')
+    updated_at = resources.Field(attribute='updated_at', column_name='Обновлено')
 
     class Meta:
         model = GameSession
-        fields = ('player', 'difficulty', 'score', 'is_completed', 'time_played', 'created_at', 'updated_at')
-        export_order = fields
+        fields = ('user__username', 'difficulty', 'score', 'is_completed', 'time_played', 'updated_at')
+        export_order = ('user__username', 'difficulty', 'score', 'is_completed', 'time_played', 'updated_at')
+
+    def dehydrate_player(self, obj):
+        return obj.user.username if obj.user else ''
+
+    def dehydrate_difficulty(self, obj):
+        choices = {3: '3x3', 4: '4x4', 5: '5x5'}
+        return choices.get(obj.difficulty, str(obj.difficulty))
+
+    def dehydrate_score(self, obj):
+        return obj.score
+
+    def dehydrate_is_completed(self, obj):
+        return 'Да' if obj.is_completed else 'Нет'
 
     def dehydrate_time_played(self, obj):
         if obj.time_played:
-            return obj.time_played.total_seconds()
+            return int(obj.time_played.total_seconds())
         return ''
+
+    def dehydrate_updated_at(self, obj):
+        return obj.updated_at.strftime('%d.%m.%Y %H:%M:%S') if obj.updated_at else ''
 
 class GameSessionAdmin(ImportExportModelAdmin):
     resource_class = GameSessionResource
-    list_display = ('player', 'difficulty', 'score', 'is_completed', 'time_played_display', 'updated_at')
+    formats = [XLSX, CSV]
+    list_display = ('player', 'difficulty_display', 'score', 'is_completed', 'time_played_display', 'updated_at')
     list_filter = ('difficulty', 'is_completed', 'updated_at')
     search_fields = ('user__username',)
     readonly_fields = ('time_played', 'created_at', 'updated_at')
 
     def player(self, obj):
-        return obj.user.username
+        return obj.user.username if obj.user else ''
+    player.short_description = 'Игрок'
+
+    def difficulty_display(self, obj):
+        choices = {3: '3x3', 4: '4x4', 5: '5x5'}
+        return choices.get(obj.difficulty, str(obj.difficulty))
+    difficulty_display.short_description = 'Сложность'
 
     def time_played_display(self, obj):
         if obj.time_played:
             return str(obj.time_played)
-        return '-'
+        return ''
     time_played_display.short_description = 'Время игры'
 
 admin.site.register(GameSession, GameSessionAdmin)
 
-# Простая регистрация остальных моделей
 @admin.register(Achievement)
 class AchievementAdmin(admin.ModelAdmin):
     list_display = ('name', 'description')
@@ -100,6 +113,11 @@ class FriendshipAdmin(admin.ModelAdmin):
 class LeaderboardAdmin(admin.ModelAdmin):
     list_display = ('user', 'best_score', 'date_achieved')
     search_fields = ('user__username',)
+    list_filter = ('best_score',)
+    ordering = ('-best_score',)
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs.filter(best_score__gt=0)
 
 @admin.register(Challenge)
 class ChallengeAdmin(admin.ModelAdmin):

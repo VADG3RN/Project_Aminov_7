@@ -9,97 +9,277 @@
     <style>
         #auth-buttons {
             position: absolute;
-            top: 10px;
+            top: clamp(5px, 1vh, 15px);
             left: 50%;
             transform: translateX(-50%);
             z-index: 100;
             display: flex;
-            gap: 10px;
-            background: rgba(255,255,255,0.9);
-            padding: 8px 15px;
-            border-radius: 15px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: clamp(5px, 1vw, 10px);
+            background: rgba(255,255,255,0.95);
+            padding: clamp(6px, 1.5vw, 12px) clamp(10px, 2vw, 20px);
+            border-radius: clamp(10px, 2vw, 15px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            max-width: 95vw;
+            box-sizing: border-box;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
         }
+        
         #auth-buttons button {
-            padding: 8px 16px;
-            font-size: 15px;
+            padding: clamp(6px, 1.5vw, 10px) clamp(10px, 2vw, 16px);
+            font-size: clamp(12px, 3vw, 15px);
             cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            background: #3498db;
+            transition: all 0.2s;
+            color: #ffffff;
         }
+        
+        #auth-buttons button:hover {
+            background: #3498db;
+            transform: translateY(-1px);
+        }
+        
         #username-display {
             font-weight: bold;
             color: #2c3e50;
             align-self: center;
-            margin-left: 10px;
+            margin-left: clamp(5px, 1vw, 10px);
+            font-size: clamp(12px, 2.5vw, 14px);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 120px;
         }
+        
         #easter-egg {
             position: fixed;
-            top: clamp(5px, 2vw, 10px);
-            right: clamp(5px, 1vw, 10px);
-            font-size: clamp(20px, 5vw, 28px);
+            top: clamp(5px, 1.5vh, 15px);
+            right: clamp(5px, 2vw, 15px);
+            font-size: clamp(24px, 6vw, 32px);
             cursor: pointer;
             z-index: 101;
-            transition: transform 0.3s;
+            transition: transform 0.3s ease;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
         }
+        
         #easter-egg:hover {
-            transform: rotate(360deg);
+            transform: rotate(360deg) scale(1.1);
         }
+        
         .modal {
             display: none;
             position: fixed;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
+            top: 0; 
+            left: 0;
+            width: 100%; 
+            height: 100%;
             background: rgba(0,0,0,0.7);
             justify-content: center;
             align-items: center;
             z-index: 1000;
+            padding: 15px;
+            box-sizing: border-box;
+            overflow-y: auto;
         }
+        
         .modal-content {
             background: white;
-            padding: 20px;
-            border-radius: 15px;
-            width: 350px;
+            padding: clamp(15px, 4vw, 25px);
+            border-radius: clamp(12px, 3vw, 20px);
+            width: min(95vw, 500px);
+            max-width: 95vw;
+            max-height: 85vh;
+            overflow-y: auto;
             text-align: center;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            margin: auto;
+            box-sizing: border-box;
         }
+        
+        .modal h2 {
+            font-size: clamp(20px, 5vw, 28px);
+            margin-bottom: clamp(15px, 3vw, 25px);
+        }
+        
+        .modal h3 {
+            font-size: clamp(16px, 4vw, 20px);
+            margin: clamp(15px, 3vw, 20px) 0 clamp(10px, 2vw, 15px);
+        }
+        
         .modal input, .modal select {
-            width: 90%;
-            margin: 10px 0;
-            padding: 10px;
-            font-size: 16px;
-            border-radius: 6px;
+            width: 100%;
+            margin: clamp(8px, 1.5vw, 12px) 0;
+            padding: clamp(10px, 2.5vw, 14px);
+            font-size: clamp(14px, 3.5vw, 16px);
+            border-radius: 8px;
             border: 1px solid #bdc3c7;
+            box-sizing: border-box;
         }
+        
         .modal button {
-            margin: 10px 5px;
-            padding: 10px 20px;
-            font-size: 16px;
+            margin: clamp(5px, 1vw, 8px);
+            padding: clamp(10px, 2.5vw, 14px) clamp(15px, 3vw, 25px);
+            font-size: clamp(14px, 3.5vw, 16px);
             cursor: pointer;
+            border-radius: 8px;
+            border: none;
+            background: #3498db;
+            color: white;
+            transition: background 0.2s, transform 0.1s;
+            min-height: 44px;
         }
+        
+        .modal button:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+        
+        .modal button:active {
+            transform: translateY(0);
+        }
+        
         .modal ul {
             list-style: none;
             padding: 0;
-            max-height: 300px;
+            max-height: 40vh;
             overflow-y: auto;
+            margin: clamp(10px, 2vw, 15px) 0;
         }
+        
         .modal li {
-            padding: 10px;
-            background: #f0f0f0;
-            margin: 5px 0;
-            border-radius: 6px;
+            padding: clamp(8px, 2vw, 12px);
+            background: #f8f9fa;
+            margin: clamp(4px, 1vw, 6px) 0;
+            border-radius: 8px;
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
+            font-size: clamp(14px, 3vw, 16px);
         }
+        
+        .modal li button {
+            padding: clamp(6px, 1.5vw, 8px) clamp(10px, 2vw, 15px);
+            font-size: clamp(12px, 2.5vw, 14px);
+            background: #e74c3c;
+            margin-left: 10px;
+        }
+        
         .error-msg {
-            color: red;
+            color: #e74c3c;
             min-height: 20px;
+            font-size: clamp(12px, 2.5vw, 14px);
+            margin: clamp(5px, 1vw, 10px) 0;
         }
-        /* Фикс стиля чекбокса в лидерборде */
-        #lb-friends {
-            accent-color: #007bff; /* Синий цвет, как кнопки */
+        
+        #profile-avatar {
+            width: clamp(80px, 20vw, 120px);
+            height: clamp(80px, 20vw, 120px);
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: clamp(10px, 2vw, 15px);
+            border: 3px solid #3498db;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
         }
-        #lb-friends-label {
-            color: #333;
+        
+        #avatar-upload {
+            width: 100%;
+            margin: clamp(10px, 2vw, 15px) 0;
+            font-size: clamp(14px, 3vw, 16px);
+        }
+        
+        .achievement-item {
+            display: flex;
+            align-items: center;
+            gap: clamp(8px, 2vw, 12px);
+            padding: clamp(8px, 2vw, 12px);
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin: clamp(6px, 1.5vw, 10px) 0;
+        }
+        
+        .achievement-item img {
+            width: clamp(36px, 10vw, 50px);
+            height: clamp(36px, 10vw, 50px);
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+        
+        .achievement-item span {
+            font-size: clamp(14px, 3vw, 16px);
+            text-align: left;
+            flex: 1;
+        }
+        
+        @media (max-width: 480px) {
+            #auth-buttons {
+                gap: 4px;
+                padding: 8px 12px;
+            }
+            
+            #auth-buttons button {
+                padding: 6px 10px;
+                font-size: 12px;
+            }
+            
+            .modal-content {
+                padding: 20px 15px;
+                width: 90vw;
+            }
+            
+            .modal li {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+            
+            .modal li button {
+                align-self: flex-end;
+                margin-left: 0;
+            }
+        }
+        
+        @media (max-height: 500px) and (orientation: landscape) {
+            .modal-content {
+                max-height: 90vh;
+                padding: 15px;
+            }
+            
+            .modal ul {
+                max-height: 50vh;
+            }
+        }
+        
+        @media (min-width: 768px) and (max-width: 1024px) {
+            .modal-content {
+                width: min(80vw, 450px);
+            }
+            
+            #auth-buttons {
+                max-width: 90vw;
+            }
+        }
+        
+        /* Анимация появления модальных окон */
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        
+        .modal-content {
+            animation: modalFadeIn 0.3s ease-out;
         }
     </style>
 </head>
@@ -107,8 +287,9 @@
     <div id="auth-buttons">
         <button id="login-btn">Войти</button>
         <button id="register-btn">Регистрация</button>
-        <button id="leaderboard-btn" style="display:none;">Лидеры</button>
+        <button id="leaderboard-btn">Лидеры</button>
         <button id="friends-btn" style="display:none;">Друзья</button>
+        <button id="profile-btn" style="display:none;">Профиль</button>
         <button id="logout-btn" style="display:none;">Выйти</button>
         <span id="username-display" style="display:none;"></span>
     </div>
@@ -180,7 +361,6 @@
     <div id="leaderboard-modal" class="modal">
         <div class="modal-content">
             <h2>Таблица лидеров</h2>
-            
             <div style="margin-bottom: 15px;">
                 <select id="lb-difficulty" style="width: 100%; padding: 8px; font-size: 16px; border-radius: 6px; border: 1px solid #bdc3c7;">
                     <option value="">Все сложности</option>
@@ -189,7 +369,6 @@
                     <option value="5">5x5</option>
                 </select>
             </div>
-            
             <div style="margin-bottom: 15px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
                 <label style="display: flex; align-items: center; gap: 8px; margin: 0; cursor: pointer; font-size: 16px;">
                     <input type="checkbox" id="lb-friends" style="width: 18px; height: 18px; accent-color: #007bff;">
@@ -197,9 +376,7 @@
                 </label>
                 <button onclick="loadLeaderboard()" style="padding: 8px 20px; font-size: 16px;">Обновить</button>
             </div>
-            
             <ul id="leaderboard-list" style="min-height: 100px;"></ul>
-            
             <button onclick="closeModal('leaderboard-modal')" style="margin-top: 20px; padding: 10px 30px;">Закрыть</button>
         </div>
     </div>
@@ -226,6 +403,24 @@
             <ul id="challenges-list"></ul>
 
             <button onclick="closeModal('friends-modal')">Закрыть</button>
+        </div>
+    </div>
+
+    <div id="profile-modal" class="modal">
+        <div class="modal-content">
+            <h2>Мой профиль</h2>
+            <div style="margin-bottom: 20px;">
+                <img id="profile-avatar" src="/media/default-avatar.jpg" alt="Аватар">
+                <input type="file" id="avatar-upload" accept="image/*">
+            </div>
+            <input type="text" id="profile-bio" placeholder="О себе">
+            <input type="date" id="profile-dob">
+            <button onclick="saveProfile()">Сохранить изменения</button>
+
+            <h3 style="margin-top: 30px;">Мои достижения</h3>
+            <ul id="achievements-list"></ul>
+
+            <button onclick="closeModal('profile-modal')">Закрыть</button>
         </div>
     </div>
 
@@ -277,8 +472,9 @@
             document.getElementById('login-btn').style.display = loggedIn ? 'none' : 'inline-block';
             document.getElementById('register-btn').style.display = loggedIn ? 'none' : 'inline-block';
             document.getElementById('logout-btn').style.display = loggedIn ? 'inline-block' : 'none';
-            document.getElementById('leaderboard-btn').style.display = loggedIn ? 'inline-block' : 'none';
+            document.getElementById('leaderboard-btn').style.display = loggedIn ? 'inline-block' : 'inline-block';
             document.getElementById('friends-btn').style.display = loggedIn ? 'inline-block' : 'none';
+            document.getElementById('profile-btn').style.display = loggedIn ? 'inline-block' : 'none';
             document.getElementById('username-display').style.display = loggedIn ? 'inline-block' : 'none';
 
             if (loggedIn) {
@@ -309,8 +505,8 @@
                 localStorage.removeItem('puzzleProgress');
                 currentSessionId = null;
                 closeModal('login-modal');
-                updateAuthUI();
-                exitToMenu();
+                
+                location.reload();
             } else {
                 document.getElementById('login-error').textContent = 'Неверные данные';
             }
@@ -353,11 +549,8 @@
         document.getElementById('login-btn').onclick = () => showModal('login-modal');
         document.getElementById('register-btn').onclick = () => showModal('register-modal');
         document.getElementById('leaderboard-btn').onclick = () => { showModal('leaderboard-modal'); loadLeaderboard(); };
-        document.getElementById('friends-btn').onclick = () => { 
-            showModal('friends-modal'); 
-            loadFriends(); 
-            loadChallenges(); 
-        };
+        document.getElementById('friends-btn').onclick = () => { showModal('friends-modal'); loadFriends(); loadChallenges(); };
+        document.getElementById('profile-btn').onclick = () => { showModal('profile-modal'); loadProfile(); loadAchievements(); };
         document.getElementById('logout-btn').onclick = logout;
 
         async function saveProgress(isCompleted = false) {
@@ -851,6 +1044,10 @@
 
         async function loadChallenges() {
             const resp = await fetch('/api/challenges/', {headers: {Authorization: `Bearer ${token}`}});
+            if (!resp.ok) {
+                document.getElementById('challenges-list').innerHTML = '<li>Ошибка загрузки вызовов</li>';
+                return;
+            }
             const challenges = await resp.json();
             const list = document.getElementById('challenges-list');
             list.innerHTML = '';
@@ -887,7 +1084,6 @@
                 const err = await resp.json();
                 let msg = 'Ошибка добавления друга';
                 if (err.username) msg = err.username.join(' ');
-                else if (err.non_field_errors) msg = err.non_field_errors.join(' ');
                 alert(msg);
             }
         }
@@ -925,6 +1121,72 @@
                 let msg = 'Ошибка отправки вызова';
                 if (err.to_username) msg = err.to_username.join(' ');
                 alert(msg);
+            }
+        }
+
+        async function loadProfile() {
+            const resp = await fetch('/api/profile/', {headers: {Authorization: `Bearer ${token}`}});
+            if (resp.ok) {
+                const data = await resp.json();
+                document.getElementById('profile-bio').value = data.bio || '';
+                document.getElementById('profile-dob').value = data.date_of_birth || '';
+                if (data.avatar) {
+                    document.getElementById('profile-avatar').src = data.avatar + '?t=' + Date.now();
+                }
+            }
+        }
+
+        async function saveProfile() {
+            const bio = document.getElementById('profile-bio').value;
+            const dob = document.getElementById('profile-dob').value;
+            const avatarFile = document.getElementById('avatar-upload').files[0];
+
+            const formData = new FormData();
+            formData.append('bio', bio);
+            if (dob) formData.append('date_of_birth', dob);
+            if (avatarFile) formData.append('avatar', avatarFile);
+
+            const resp = await fetch('/api/profile/', {
+                method: 'PATCH',
+                headers: {Authorization: `Bearer ${token}`},
+                body: formData
+            });
+
+            if (resp.ok) {
+                alert('Профиль обновлён!');
+                loadProfile();
+            } else {
+                const err = await resp.json();
+                alert('Ошибка: ' + JSON.stringify(err));
+            }
+        }
+
+        async function loadAchievements() {
+            const resp = await fetch('/api/achievements/', {headers: {Authorization: `Bearer ${token}`}});
+            if (!resp.ok) {
+                document.getElementById('achievements-list').innerHTML = '<li>Ошибка загрузки достижений</li>';
+                return;
+            }
+            const achievements = await resp.json();
+            const list = document.getElementById('achievements-list');
+            list.innerHTML = '';
+            if (achievements.length === 0) {
+                list.innerHTML = '<li>Нет достижений</li>';
+            } else {
+                achievements.forEach(a => {
+                    const li = document.createElement('li');
+                    li.className = 'achievement-item';
+                    if (a.icon) {
+                        const img = document.createElement('img');
+                        img.src = a.icon;
+                        img.alt = a.name;
+                        li.appendChild(img);
+                    }
+                    const text = document.createElement('span');
+                    text.textContent = `${a.name}: ${a.description}`;
+                    li.appendChild(text);
+                    list.appendChild(li);
+                });
             }
         }
 

@@ -54,10 +54,40 @@ class GameSession(TimeStampedModel):
     is_completed = models.BooleanField(default=False, verbose_name="Завершена")
 
     def save(self, *args, **kwargs):
-        # Рассчитываем время при завершении
-        if self.is_completed and self.time_played is None:
-            self.time_played = self.updated_at - self.created_at
+        if self.pk is None:
+            original_created_at = self.created_at
+        else:
+            original_created_at = GameSession.objects.get(pk=self.pk).created_at
+        
         super().save(*args, **kwargs)
+        
+        if self.is_completed and self.time_played is None:
+            self.time_played = self.updated_at - original_created_at
+            super().save(update_fields=['time_played'])
+        
+        if self.is_completed:
+          self.update_leaderboard()
+    
+    def update_leaderboard(self):
+        try:
+            leaderboard = Leaderboard.objects.get(user=self.user)
+            # Находим лучший результат среди всех завершенных игр пользователя
+            best_game = GameSession.objects.filter(
+                user=self.user, 
+                is_completed=True, 
+                score__gt=0  # Только положительные результаты
+            ).order_by('-score').first()
+            
+            if best_game and best_game.score > leaderboard.best_score:
+                leaderboard.best_score = best_game.score
+                leaderboard.date_achieved = best_game.updated_at
+                leaderboard.save()
+        except Leaderboard.DoesNotExist:
+            # Создаем Leaderboard, если его нет
+            Leaderboard.objects.create(
+                user=self.user,
+                best_score=self.score if self.is_completed else 0
+            )
 
     def __str__(self):
         status = "завершена" if self.is_completed else "в процессе"
@@ -109,3 +139,13 @@ def create_user_profile(sender, instance, created, **kwargs):
 def save_user_profile(sender, instance, **kwargs):
     if hasattr(instance, 'profile'):
         instance.profile.save()
+
+@receiver(post_save, sender=User)
+def create_user_leaderboard(sender, instance, created, **kwargs):
+    if created:
+        Leaderboard.objects.create(user=instance)
+
+@receiver(post_save, sender=User)
+def save_user_leaderboard(sender, instance, **kwargs):
+    if hasattr(instance, 'leaderboard'):
+        instance.leaderboard.save()

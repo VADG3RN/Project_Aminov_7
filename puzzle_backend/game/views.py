@@ -25,7 +25,13 @@ class ProfileView(APIView):
         profile, created = UserProfile.objects.get_or_create(user=request.user)
         serializer = ProfileSerializer(profile, data=request.data, partial=True)
         if serializer.is_valid():
+            # Обработка аватара (файл из FormData)
+            if 'avatar' in request.FILES:
+                profile.avatar = request.FILES['avatar']
+                profile.save()  # Сохраняем файл отдельно
+
             serializer.save()
+
             if 'email' in request.data:
                 request.user.email = request.data.get('email', request.user.email)
                 request.user.save()
@@ -51,6 +57,13 @@ class GameSessionViewSet(viewsets.ModelViewSet):
         return GameSession.objects.filter(user=self.request.user, is_completed=False).order_by('-updated_at')
 
     def perform_create(self, serializer):
+        # При новой игре завершаем предыдущую незавершённую
+        previous = GameSession.objects.filter(user=self.request.user, is_completed=False).first()
+        if previous:
+            previous.is_completed = True
+            previous.score = 0  # Или рассчитай текущий, если нужно
+            previous.save()
+
         serializer.save(user=self.request.user)
 
     def perform_update(self, serializer):
@@ -149,14 +162,12 @@ class ChallengeViewSet(viewsets.ModelViewSet):
         if not Friendship.objects.filter(from_user=self.request.user, to_user=to_user).exists():
             raise ValidationError({"to_username": "Вызов можно отправлять только друзьям."})
         
-        # Исправлено: передаём только дополнительные поля, to_user уже в serializer.create
         serializer.save(
             difficulty=self.request.data.get('difficulty'),
             target_score=self.request.data.get('target_score')
         )
 
     def partial_update(self, request, *args, **kwargs):
-        # Для принятия/завершения вызова (получатель)
         instance = self.get_object()
         if instance.to_user != request.user:
             raise ValidationError("Можно редактировать только свои полученные вызовы.")

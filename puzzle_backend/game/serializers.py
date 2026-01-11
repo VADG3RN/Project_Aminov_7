@@ -16,13 +16,13 @@ class RegisterSerializer(serializers.ModelSerializer):
             password=validated_data['password'],
             email=validated_data.get('email', '')
         )
-        UserProfile.objects.get_or_create(user=user)  # Автосоздание профиля
+        UserProfile.objects.get_or_create(user=user) 
         return user
 
 class ProfileSerializer(serializers.ModelSerializer):
     """Сериализатор профиля (с username/email из User)."""
     username = serializers.CharField(source='user.username', read_only=True)
-    email = serializers.EmailField(source='user.email', read_only=True)  # Email обновляется в views
+    email = serializers.EmailField(source='user.email', read_only=True)  
 
     class Meta:
         model = UserProfile
