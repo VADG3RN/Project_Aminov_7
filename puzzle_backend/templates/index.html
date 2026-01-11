@@ -477,7 +477,6 @@
             await createBoard();
             updateBoardState();
 
-            // Перестройка для force визуала после загрузки
             board.innerHTML = '';
             await createBoard();
             updateBoardState();
@@ -714,7 +713,6 @@
                 logBoardState();
                 saveProgress();
 
-                // Перестройка доски после движения для force визуала
                 board.innerHTML = '';
                 await createBoard();
                 updateBoardState();
